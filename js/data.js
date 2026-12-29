@@ -17,7 +17,16 @@ const GEL={none:{n:'No gel'},cto4:{n:'¼ CTO, slightly warm',k:4500},cto2:{n:'½
 const OUTN={noon:{n:'Midday sun',sun:90000,k:5400,sky:16000,sk:7600,el:58},golden:{n:'Golden hour',sun:7500,k:3000,sky:3600,sk:6900,el:9},cloud:{n:'Overcast',sun:0,k:6500,sky:11000,sk:6600,el:50},shade:{n:'Open shade',sun:0,k:5400,sky:4200,sk:7400,el:50},blue:{n:'Blue hour',sun:0,k:5000,sky:38,sk:9800,el:-4},night:{n:'Night',sun:0,k:4000,sky:2.2,sk:4600,el:-20}};
 const INN={window:{n:'Window, cloudy sky',lum:1500,k:6300,room:70,rk:5600},winsun:{n:'Window, direct sun',lum:2600,k:6800,room:850,rk:4900,sun:26000},evening:{n:'Evening, room lamps',lum:.4,k:9000,room:45,rk:2900},dark:{n:'Blackout studio',lum:0,k:5500,room:.25,rk:4500}};
 const FRAME={head:{n:'Headshot',h:.5},half:{n:'Waist up',h:1.0},three:{n:'Knees up',h:1.42},full:{n:'Full body',h:2.12}};
-const PEOPLE={woman1:'Woman, long brown hair',man1:'Man, short black hair',woman2:'Woman, black bob',man2:'Man, dark suit'};
+// lay = extra height for hands resting on thick trousers. t = the skin tone each person starts with, on the ten-step Monk scale. Any person can take any tone.
+const PEOPLE={woman1:{n:'Woman, long hair',t:3},woman2:{n:'Woman, ponytail',t:4.4},woman3:{n:'Woman, afro',t:7.6},man1:{n:'Man, denim shirt',t:8},man2:{n:'Man, dark suit',t:3.6,lay:.012},man3:{n:'Man, field jacket',t:4.8,lay:.036},person1:{n:'Androgynous, short hair',t:4,lay:.036},person2:{n:'Androgynous, braid',t:6.6,lay:.036}};
+// Monk Skin Tone Scale by Dr. Ellis Monk, CC BY 4.0
+const MONK=['#f6ede4','#f3e7db','#f7ead0','#eadaba','#d7bd96','#a07e56','#825c43','#604134','#3a312a','#292420'];
+const LUM=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],MONKL=MONK.map(h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2));
+// a tone between two swatches, blended evenly to the eye
+const monk=t=>{const i=Math.min(8,Math.max(0,Math.floor(t-1))),f=t-1-i;return MONKL[i].map((v,j)=>Math.exp(Math.log(v)*(1-f)+Math.log(MONKL[i+1][j])*f))};
+const css=c=>'rgb('+c.map(v=>Math.round(255*Math.min(1,v)**(1/2.2)))+')';
+// how much light the skin itself returns: the swatches run from paper white to black, real skin covers less
+const reflect=t=>.622*LUM(monk(t))**.755;
 
 // Poses. Arm targets are where the wrist goes, measured from a body part; e = which way the elbow points; hd/pn = fingers and palm.
 const hang=(x,o={})=>({at:'root',w:[x*.27,-.05,.04],e:[x*.6,0,-1],hd:[x*.06,-1,.12],pn:[-x,0,-.15],c:26,...o});
@@ -37,6 +46,6 @@ const POSES={
   hip:{n:'Hand on hip',for:'full',tip:'The bent arm opens a gap at the waist. Turn that side slightly away from the lens.',turn:-24,...weight,armR:{at:'root',w:[-.185,.075,.035],e:[-1,0,-.35],hd:[.62,-.35,.55],pn:[.65,-.1,-.6],c:18},armL:hang(1,{w:[.29,-.04,.06]}),jut:3,tilt:3},
   walk:{n:'Walking',for:'full',tip:'Ask for a slow walk and shoot as the front foot lands. Focus tracking helps.',turn:8,hip:[0,-.035,0],hipR:[2,-7,0],spine:[1,15,0],legL:{p:[.06,.33],yaw:3,pitch:-12},legR:{p:[-.07,-.34,.06],yaw:-4,pitch:34},armR:{at:'root',w:[-.25,.0,.22],e:[-.5,0,-1],hd:[.08,-.9,.45],pn:[1,0,0],c:28},armL:{at:'root',w:[.27,.0,-.19],e:[.5,0,-1],hd:[-.05,-1,-.2],pn:[-1,0,0],c:28},jut:2},
   wall:{n:'Leaning on a wall',for:'full',prop:'wall',tip:'Shoulder on the wall, hips away from it, and the outside leg crossed in front.',turn:14,hip:[-.02,-.02,0],hipR:[0,0,7],spine:[0,0,6],legL:{p:[.13,.02],yaw:10},legR:{p:[.2,.17],yaw:-6,k:[-.4,0,1]},armR:pocket(-1),armL:hang(1,{w:[.27,-.03,.06]}),jut:3,tilt:-3},
-  stool:{n:'Seated, upright',for:'both',prop:'stool',tip:'Sit on the front edge with a long back. Hands rest in the lap or on the thighs.',turn:28,hip:[0,-.235,-.02],hipR:[2,0,0],spine:[2,0,0],legL:{p:[.17,.36],yaw:14,k:[.3,.5,1]},legR:{p:[-.13,.24],yaw:-10,k:[-.2,.5,1]},armL:{at:'lowerleg01.L',w:[-.02,.085,-.13],e:[1,-.3,-.6],world:1,hd:[-.25,-.35,1],pn:[0,-1,-.3],c:20},armR:{at:'lowerleg01.R',w:[.02,.085,-.13],e:[-1,-.3,-.6],hd:[.25,-.35,1],pn:[0,-1,-.3],c:20},jut:4,tilt:2},
+  stool:{n:'Seated, upright',for:'both',prop:'stool',tip:'Sit on the front edge with a long back. Hands rest in the lap or on the thighs.',turn:28,hip:[0,-.235,-.02],hipR:[2,0,0],spine:[2,0,0],legL:{p:[.17,.36],yaw:14,k:[.3,.5,1]},legR:{p:[-.13,.24],yaw:-10,k:[-.2,.5,1]},armL:{at:'lowerleg01.L',w:[-.02,.112,-.13],e:[1,-.3,-.6],world:1,hd:[-.25,-.35,1],pn:[0,-1,-.3],c:20},armR:{at:'lowerleg01.R',w:[.02,.112,-.13],e:[-1,-.3,-.6],hd:[.25,-.35,1],pn:[0,-1,-.3],c:20},jut:4,tilt:2},
   elbows:{n:'Seated, elbows on knees',for:'both',prop:'box',tip:'Leaning in brings the face towards the lens and puts the hands in the frame.',turn:16,hip:[0,-.42,-.08],hipR:[16,0,0],spine:[22,0,0],legL:{p:[.23,.34],yaw:18,k:[.4,.6,1]},legR:{p:[-.23,.32],yaw:-18,k:[-.4,.6,1]},armL:{at:'root',w:[.05,.17,.50],e:[.9,-1,.0],hd:[-.75,-.35,.5],pn:[-.4,-.1,-1],c:34},armR:{at:'root',w:[-.05,.14,.49],e:[-.9,-1,.0],hd:[.75,-.3,.55],pn:[.3,-.1,-1],c:34},jut:6,chin:-8}
 };

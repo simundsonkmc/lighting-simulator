@@ -40,12 +40,12 @@ depth:[`uniform mat4 uM;layout(location=0)in vec3 aP;layout(location=2)in vec2 a
 
 person:[`uniform mat4 uM;layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec2 aT;out vec3 vP,vN;out vec2 vT;
 void main(){vP=aP;vN=aN;vT=aT;gl_Position=uM*vec4(aP,1.);}`,
-LIGHTS+`uniform sampler2D uT;uniform int uKind;uniform float uSeed;uniform vec3 uTint,uEC[2],uEF[2];in vec3 vP,vN;in vec2 vT;out vec4 o;
+LIGHTS+`uniform sampler2D uT,uT2;uniform float uMix;uniform vec3 uGain;uniform int uKind;uniform float uSeed;uniform vec3 uTint,uEC[2],uEF[2];in vec3 vP,vN;in vec2 vT;out vec4 o;
 float ggx(vec3 N,vec3 V,vec3 L,float r,float nl){vec3 H=normalize(V+L);float a=r*r,a2=a*a,nh=max(dot(N,H),0.),nv=max(dot(N,V),.05),d=nh*nh*(a2-1.)+1.,k=a*.5;
  float vis=.25/((nv*(1.-k)+k)*(nl*(1.-k)+k));float f=pow(1.-max(dot(V,H),0.),5.);return a2/(d*d)*vis*nl*(.03+.97*f*(1.-r*.75));}
 void main(){vec4 t=texture(uT,vT);vec3 V=normalize(uEye-vP),N=normalize(vN);
  if(uKind>=2){float th=fract(h21(floor(vT*1400.))+uSeed);if(t.a<th*.92+.04)discard;}
- vec3 A=pow(t.rgb,vec3(2.2))*uTint,c=vec3(0);if(uKind!=0&&uKind!=4&&dot(N,V)<0.)N=-N;
+ vec3 A=pow(t.rgb,vec3(2.2))*uTint,c=vec3(0);if(uKind==0)A=min(mix(A,pow(texture(uT2,vT).rgb,vec3(2.2)),uMix)*uGain,vec3(.92));if(uKind!=0&&uKind!=4&&dot(N,V)<0.)N=-N;
  vec3 T=vec3(0),n2=N,F=vec3(0),R=vec3(0);float cor=0.;
  if(uKind==2){vec3 g=vec3(0.,-1.,.12);T=normalize(g-N*dot(N,g)+1e-5);T=normalize(T+N*(vn(vec2(vT.x*420.,vT.y*9.))-.5)*.22);A*=1.25;}
  if(uKind==4){int e=distance(vP,uEC[0])<distance(vP,uEC[1])?0:1;vec3 f=uEF[e],d=normalize(vP-uEC[e]);cor=ss(.80,.86,dot(d,f));n2=normalize(vP+f*.0008-uEC[e]-f*.0052*cor);R=reflect(-V,n2);N=normalize(mix(d,N,.3));A*=mix(.72,1.15,cor);}

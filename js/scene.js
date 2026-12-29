@@ -73,7 +73,7 @@ function winRect(S,o){const a=S.nat.az*Math.PI/180,s=winSide(S),hw=.75,hh=.95,y=
 
 // stool, wall and other things a pose leans on
 function buildProp(gx,kind,k,turn){const g=new Geo,wood=lin('#8a6440');const T=v=>M3.v(M3.euler([0,turn,0]),v);
-  if(kind==='stool'){const h=.62*k;g.cyl([0,h-.04,0],[0,h,0],.17,.17,wood,0,28);for(let i=0;i<4;i++){const a=i*1.5708+.78,c=Math.cos(a),s=Math.sin(a);g.cyl(T([c*.2,0,s*.2]),T([c*.12,h-.04,s*.12]),.014,.016,lin('#2b2b2c'),0,8)}g.cyl([0,.2,0],[0,.215,0],.19,.19,lin('#2b2b2c'),0,24)}
+  if(kind==='stool'){const h=.62*k,z=-.075*k,o=(x,y,q)=>T([x,y,q+z]);g.cyl(o(0,h-.04,0),o(0,h,0),.155,.155,wood,0,28);for(let i=0;i<4;i++){const a=i*1.5708+.78,c=Math.cos(a),s=Math.sin(a);g.cyl(o(c*.19,0,s*.19),o(c*.11,h-.04,s*.11),.014,.016,lin('#2b2b2c'),0,8)}g.cyl(o(0,.2,0),o(0,.215,0),.18,.18,lin('#2b2b2c'),0,24)}
   if(kind==='box'){g.box([0,.21*k,0],[.5,.42*k,.4],wood,0,turn*Math.PI/180)}
   if(kind==='wall'){const c=T([-.36*k,1.2,-.05]);g.box(c,[.18,2.4,.5],lin('#a59a8c'),0,turn*Math.PI/180)}
   if(!g.p.length)return null;return g.vao(gx)}

@@ -11,9 +11,9 @@ const M3={ // row-major 3x3
 };
 const u8=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
 class Person{
-  static async load(gx,id,base='assets/',prog=()=>{}){
+  static async load(gx,id,base='people/',prog=()=>{}){
     const D=await fetch(base+id+'.json').then(r=>{if(!r.ok)throw Error(id);return r.json()});prog(.4);
-    const T={};let k=0;const names=[...new Set(D.parts.map(p=>p.tex))];
+    const T={};let k=0;const names=[...new Set([D.skin.light,D.skin.deep,...D.parts.map(p=>p.tex).filter(Boolean)])];
     await Promise.all(names.map(n=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>{T[n]=i;prog(.4+.6*++k/names.length);ok()};i.onerror=()=>no(Error(n));i.src=base+n})));
     return new Person(gx,D,T)}
   constructor(gx,D,img){this.gx=gx;const gl=gx.gl,n=this.n=D.verts,q=new Uint16Array(u8(D.pos).buffer),nr=new Int8Array(u8(D.nrm).buffer);this.D=D;
@@ -21,9 +21,12 @@ class Person{
     this.N0=new Float32Array(n*3);for(let i=0;i<n*3;i++)this.N0[i]=nr[i]/127;this.bi=u8(D.bi);this.bw=u8(D.bw);
     this.P=new Float32Array(n*3);this.N=new Float32Array(n*3);
     this.m=gx.vao([{i:0,n:3,d:this.P,dyn:1},{i:1,n:3,d:this.N,dyn:1},{i:2,n:2,d:new Uint16Array(u8(D.uv).buffer),t:gl.UNSIGNED_SHORT,nz:1}],new Uint16Array(u8(D.idx).buffer));
-    this.tex={};for(const k in img)this.tex[k]=gx.image(img[k]);
+    this.mix=0;this.gain=[1,1,1];this.tex={};for(const k in img)this.tex[k]=gx.image(img[k]);
     this.parts=D.parts.map(p=>({...p,k:{skin:0,cloth:1,hair:2,brow:3,lash:3,eye:4}[p.kind]}));const op=this.parts.filter(p=>p.k<2);this.opaque=op.reduce((a,p)=>a+p.count,0);
     this.B={};D.bones.forEach((b,i)=>this.B[b]=i);this.H=D.hi[1];this.k=this.H/1.72;this.R=[];this.p=[]}
+  // Skin colour: blend the light and deep skin textures, then scale so the cheeks land on the chosen tone. u = undertone, -1 rosy to +1 golden
+  tone(t,u=0){const{lm,dm}=this.D.skin,Y=reflect(t),yl=LUM(lm),yd=LUM(dm),m=this.mix=Math.min(1,Math.max(0,Math.log(Y/yl)/Math.log(yd/yl)))**1.4,b=lm.map((v,i)=>v*(1-m)+dm[i]*m),yb=LUM(b),k=monk(t),yk=LUM(k);
+    let c=b.map((v,i)=>(v/yb)**.3*(k[i]/yk)**.7*[1+.02*u,1+.035*u,1-.2*u][i]);const yc=LUM(c);this.gain=c.map((v,i)=>v/yc*Y/b[i])}
   // ---- posing
   rest(b){return this.D.head[this.B[b]]}
   prep(){const c=this;if(c.rf)return c.rf;const o={};for(const s of['L','R']){const x=s==='L'?1:-1,sh=c.rest('upperarm01.'+s),el=c.rest('lowerarm01.'+s),wr=c.rest('wrist.'+s),k=c.rest('finger3-1.'+s),i=c.rest('finger2-1.'+s),l=c.rest('finger5-1.'+s);
@@ -56,7 +59,7 @@ class Person{
     // arms
     for(const s of['L','R']){const x=s==='L'?1:-1,a=po['arm'+s]||{},g=rf['arm'+s];c.fk('clavicle.'+s,M3.axis([0,0,1],x*(a.sh??-9)*Math.PI/180));c.fk('shoulder01.'+s);c.fk('upperarm01.'+s);
       const A=a.at||'root',ai=B[A],AR=A==='world'?turn:c.R[ai],AP=A==='world'?[0,0,0]:c.p[ai],loc=v=>M3.v(AR,v);
-      const tg=V3.add(AP,loc((a.w||[x*.27,-.02,.02]).map(v=>v*k))),sh=c.p[B['upperarm01.'+s]],[el,wr]=c.ik(sh,0,tg,g.lu,g.lf,loc(a.e||[x*.5,-.1,-1])),t=V3.sub(el,sh),h=V3.sub(wr,el),n=V3.cross(t,h);
+      const tg=V3.add(AP,loc((a.w||[x*.27,-.02,.02]).map((v,i)=>(v+(i===1&&A.startsWith('lowerleg')?PEOPLE[c.D.name]?.lay||0:0))*k))),sh=c.p[B['upperarm01.'+s]],[el,wr]=c.ik(sh,0,tg,g.lu,g.lf,loc(a.e||[x*.5,-.1,-1])),t=V3.sub(el,sh),h=V3.sub(wr,el),n=V3.cross(t,h);
       const Ru=M3.mul(M3.frame(t,n),M3.t(g.u)),Rf=M3.mul(M3.frame(h,n),M3.t(g.f));
       // hand: fingers point along hd, palm faces pn
       const hd=a.hd?loc(a.hd):V3.norm(h),pn=loc(a.pn||[-x,0,0]),Rh=M3.mul(M3.frame(hd,pn),M3.t(g.h));

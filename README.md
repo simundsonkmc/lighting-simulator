@@ -4,7 +4,7 @@ Place up to three lights around a person, indoors or outdoors, and see what your
 
 **[Open the simulator](https://simundsonkmc.github.io/lighting-simulator/)**
 
-![Four of the built-in setups: Rembrandt, golden hour, evening with string lights, and city at dusk](preview.jpg)
+![Five of the built-in setups: Rembrandt, clamshell, evening with string lights, an overcast park, and night](preview.jpg)
 
 ## What it shows
 
@@ -18,7 +18,8 @@ Place up to three lights around a person, indoors or outdoors, and see what your
 - **Place:** a park or city, a room, or a paper backdrop
 - **Light:** sun, sky or window light, plus up to three flashes, LEDs or reflectors with modifiers, grids and gels
 - **Camera:** lens, aperture, shutter, ISO, white balance, ND filter and high-speed sync
-- **Person:** four people and 13 headshot and full-body poses
+- **Person:** eight people (women, men and androgynous builds), each in any skin tone on the ten-step Monk scale, with fine-tuning and undertone
+- **Pose:** 13 headshot and full-body poses, for everyone
 - **Templates:** 25 setups, including loop, Rembrandt, butterfly, clamshell, split, window light and golden hour
 
 **Undo** steps back, **Reset** returns to the first setup, and **Copy setup notes** gives you the lighting plan as text. Saved looks stay in your own browser.
@@ -33,4 +34,4 @@ There is no build step. Serve the folder with any web server and open `index.htm
 
 ## Credits
 
-The people, hair and clothes are from [MakeHuman](http://www.makehumancommunity.org) (CC0). The lighting and posing guides used are listed at the bottom of the page.
+The people, hair and clothes are from [MakeHuman](http://www.makehumancommunity.org) (CC0). Skin tones follow the [Monk Skin Tone Scale](https://en.wikipedia.org/wiki/Monk_Skin_Tone_Scale) by Dr. Ellis Monk (CC BY 4.0). The lighting and posing guides used are listed at the bottom of the page.

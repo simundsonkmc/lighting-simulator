@@ -1,9 +1,14 @@
 [
  {
   "id": "woman1",
-  "race": "caucasian",
-  "sex": "female",
-  "skin": "young_caucasian_female",
+  "faces": {
+   "caucasian": 1
+  },
+  "female": 1,
+  "skin": [
+   "young_caucasian_female",
+   "young_african_female"
+  ],
   "clothes": [
    "female_casualsuit01",
    "shoes02"
@@ -18,24 +23,15 @@
   ]
  },
  {
-  "id": "man1",
-  "race": "african",
-  "sex": "male",
-  "skin": "young_african_male",
-  "clothes": [
-   "male_casualsuit01",
-   "shoes03"
-  ],
-  "hair": "short01",
-  "brows": "eyebrow006",
-  "lashes": "eyelashes01",
-  "lift": 1.5
- },
- {
   "id": "woman2",
-  "race": "asian",
-  "sex": "female",
-  "skin": "young_asian_female",
+  "faces": {
+   "asian": 1
+  },
+  "female": 1,
+  "skin": [
+   "young_asian_female",
+   "young_african_female"
+  ],
   "clothes": [
    "female_elegantsuit01",
    "shoes03"
@@ -47,19 +43,122 @@
    36,
    30,
    31
-  ]
+  ],
+  "skirt": "female_elegantsuit01"
+ },
+ {
+  "id": "woman3",
+  "faces": {
+   "african": 1
+  },
+  "female": 1,
+  "skin": [
+   "young_caucasian_female",
+   "young_african_female"
+  ],
+  "clothes": [
+   "female_casualsuit02",
+   "shoes02"
+  ],
+  "hair": "afro01",
+  "brows": "eyebrow001",
+  "lashes": "eyelashes02"
+ },
+ {
+  "id": "man1",
+  "faces": {
+   "african": 1
+  },
+  "female": 0,
+  "skin": [
+   "young_caucasian_male",
+   "young_african_male"
+  ],
+  "clothes": [
+   "male_casualsuit01",
+   "shoes03"
+  ],
+  "hair": "short01",
+  "brows": "eyebrow008",
+  "lashes": "eyelashes01"
  },
  {
   "id": "man2",
-  "race": "caucasian",
-  "sex": "male",
-  "skin": "young_caucasian_male",
+  "faces": {
+   "caucasian": 1
+  },
+  "female": 0,
+  "skin": [
+   "young_caucasian_male",
+   "young_african_male"
+  ],
   "clothes": [
    "male_elegantsuit01",
    "shoes03"
   ],
   "hair": "short02",
   "brows": "eyebrow008",
+  "lashes": "eyelashes01"
+ },
+ {
+  "id": "man3",
+  "faces": {
+   "asian": 1
+  },
+  "female": 0,
+  "skin": [
+   "young_asian_male",
+   "young_african_male"
+  ],
+  "clothes": [
+   "male_casualsuit05",
+   "shoes03"
+  ],
+  "hair": "short04",
+  "brows": "eyebrow001",
+  "lashes": "eyelashes01"
+ },
+ {
+  "id": "person1",
+  "faces": {
+   "asian": 0.5,
+   "caucasian": 0.5
+  },
+  "female": 0.5,
+  "skin": [
+   "young_asian_female",
+   "young_african_female"
+  ],
+  "clothes": [
+   "male_casualsuit06",
+   "shoes03"
+  ],
+  "hair": "short02",
+  "brows": "eyebrow001",
+  "lashes": "eyelashes01",
+  "hairtint": [
+   62,
+   44,
+   34
+  ]
+ },
+ {
+  "id": "person2",
+  "faces": {
+   "african": 0.7,
+   "caucasian": 0.3
+  },
+  "female": 0.5,
+  "skin": [
+   "young_caucasian_female",
+   "young_african_female"
+  ],
+  "clothes": [
+   "male_casualsuit03",
+   "shoes03"
+  ],
+  "hair": "braid01",
+  "brows": "eyebrow001",
   "lashes": "eyelashes01"
  }
 ]

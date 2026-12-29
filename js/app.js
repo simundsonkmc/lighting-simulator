@@ -12,6 +12,7 @@ const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,tab,sel}))}catch
 
 /* ---------- engine loop ---------- */
 const orbit={a:-38,e:24,d:0},people={};let E=null,who=null,scene=null,prop=null,gear=null,D=null,dirty={scene:1,pose:1,light:1},want=0,raf=0,last=0,budget=5,photoCtx,setCtx,soloCtx=[],loading=null,scKey='',propKey='';
+const toneOf=s=>s.tone??PEOPLE[s.person].t;
 const touch=(...k)=>{for(const x of k.length?k:['light'])dirty[x]=1;kick()},kick=()=>{if(!raf&&E)raf=requestAnimationFrame(tick)};
 const DPR=()=>Math.min(devicePixelRatio||1,2);
 function size(){const b=$('photobox');b.classList.toggle('h',!S.vert);const cs=getComputedStyle(b),w=b.clientWidth-2*parseFloat(cs.paddingLeft),h=b.clientHeight-2*parseFloat(cs.paddingTop),r=S.vert?2/3:3/2,W=Math.min(w,h*r),H=W/r,c=$('photo');c.style.width=W+'px';c.style.height=H+'px';
@@ -24,7 +25,7 @@ function rebuild(){
   if(dirty.scene){const k=[S.env,S.season,S.bg.toFixed(2),S.paper,S.nat.kind==='x',S.env==='in'?[S.nat.az|0,S.nat.dist.toFixed(2),Math.max(4.6,S.camD+1).toFixed(1)]:''].join();if(k!==scKey){scKey=k;if(scene)for(const n of['far','near','leaf','spark'])E.gx.drop(scene[n]);scene=buildScene(E.gx,S,S.camD)}dirty.pose=1}
   if(dirty.pose){const po=POSES[S.pose],eye0=who.eyeMid||[0,1.55,.1],a=S.camAz*DEG;for(let i=0;i<2;i++){const L=S.look?[Math.sin(a)*S.camD,S.camH??(S.frame==='full'?1.05:S.frame==='three'?1.25:who.eyeMid?who.eyeMid[1]:1.55),Math.cos(a)*S.camD]:null;who.pose({pose:po,turn:S.turn,face:S.face,tilt:S.tilt,chin:S.chin,look:L})}
     const pk=[po.prop,S.turn,who.D.name].join();if(pk!==propKey){propKey=pk;E.gx.drop(prop);prop=po.prop?buildProp(E.gx,po.prop,who.k,S.turn):null}dirty.light=1}
-  if(dirty.light){D=derive(S,who,scene.L!=null?scene:null);E.focus=[0,S.frame==='full'?who.top*.5:Math.max(who.top-FRAME[S.frame].h*.52,who.top*.5),0];if(S.frame!=='full'){E.focus[0]=who.eyeMid[0]*.6;E.focus[2]=who.eyeMid[2]*.6}E.rad=S.frame==='full'||S.frame==='three'?Math.max(1.0,who.top*.6):S.frame==='half'?.78:.58;
+  if(dirty.light){who.tone(toneOf(S),S.under);D=derive(S,who,scene.L!=null?scene:null);E.focus=[0,S.frame==='full'?who.top*.5:Math.max(who.top-FRAME[S.frame].h*.52,who.top*.5),0];if(S.frame!=='full'){E.focus[0]=who.eyeMid[0]*.6;E.focus[2]=who.eyeMid[2]*.6}E.rad=S.frame==='full'||S.frame==='three'?Math.max(1.0,who.top*.6):S.frame==='half'?.78:.58;
     if(pickView)bestOrbit();E.gx.drop(gear);gear=buildGear(E.gx,D.ls,D.cam,sel);ui()}
   dirty={}}
 function tick(t){raf=0;if(!E||!who||E.gl.isContextLost())return;size();const pc=$('photo'),sc=$('set');
@@ -45,7 +46,7 @@ function tick(t){raf=0;if(!E||!who||E.gl.isContextLost())return;size();const pc=
 // the small pictures are a 4:5 crop of the same frame
 function soloCam(v,f){const c=D.cam,x=c.fx,y=c.fy,a=v.w/v.h;if(S.vert){if(S.frame==='head')c.fy=c.fx*a;else c.fx=c.fy/a}else c.fx=c.fy/a;f();c.fx=x;c.fy=y}
 async function loadPerson(id){if(people[id])return people[id];const L=$('load');L.hidden=false;$('loadt').textContent=who?'Bringing in the next person':'Setting up the studio';$('loadb').style.width='8%';
-  people[id]=await Person.load(E.gx,id,'assets/',p=>$('loadb').style.width=(8+92*p)+'%');L.hidden=true;return people[id]}
+  people[id]=await Person.load(E.gx,id,'people/',p=>$('loadb').style.width=(8+92*p)+'%');L.hidden=true;return people[id]}
 async function person(){const id=S.person,p=await loadPerson(id).catch(()=>{$('loadt').textContent='A file did not load. Reload the page to try again.';$('load').hidden=false;$('loadb').parentNode.hidden=true;return null});if(p&&S.person===id){who=p;touch('scene','pose')}}
 
 /* ---------- state changes ---------- */
@@ -113,7 +114,7 @@ const pt=(e,c)=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.cli
  cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.shiftKey)return;e.preventDefault();orbit.d=clamp((orbit.d||6)*(1+e.deltaY*.001),2.5,14);dirty.set=1;kick()},{passive:false})}
 
 /* ---------- controls ---------- */
-const TABS=[['setups','Setups'],['lights','Lights'],['natural','Place and daylight'],['camera','Camera'],['subject','Pose']];
+const TABS=[['setups','Setups'],['lights','Lights'],['natural','Place and daylight'],['camera','Camera'],['subject','Person and pose']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let C={};// live controls: id -> {get, fmt}
 const rng_=(id,label,min,max,step,get,set,fmt,k)=>{C[id]={get,set,fmt,k,t:'r'};return`<label class="f"><span>${label}<b id="${id}-v">${esc(fmt(get()))}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${get()}"></label>`};
@@ -123,6 +124,9 @@ const chk=(id,label,get,set,k,re)=>{C[id]={get,set,k,re,t:'c'};return`<label cla
 const seg=(id,label,opts,get,set,k)=>{C[id]={get,set,k,re:1,t:'b'};return`<div>${label?`<div class="lab">${label}</div>`:''}<div class="seg" id="${id}" role="group" aria-label="${label||id}">${Object.entries(opts).map(([v,n])=>`<button data-v="${v}" aria-pressed="${v==get()}">${n.n||n}</button>`).join('')}</div></div>`};
 const signed=v=>(v>0?'+':v<0?'−':'')+Math.abs(v),powN=p=>p>=-.05?'Full':'1/'+[1,1.3,1.6,2,2.5,3.2,4,5,6.4,8,10,13,16,20,25,32,40,50,64,80,100,128,160,200,256][Math.round(-p*3)],lr=(v,a,b)=>v?Math.abs(v)+'° '+(v>0?a:b):'0°';
 let fil='all';
+// what a reflected-light meter would get wrong on this skin; the page itself meters the light falling on the face
+const spot=()=>{const v=Math.log2(reflect(toneOf(S))/.18),n=Math.abs(v).toFixed(1);return'Meter the light falling on the face and the exposure is right for every skin tone. '+(Math.abs(v)<.15?'A spot reading off this skin would also be about right.':`A spot reading off this skin would come out about ${n} ${n==='1.0'?'stop':'stops'} too ${v>0?'dark, so open up':'bright, so close down'} by that much.`)};
+const swatches=()=>{const t=toneOf(S);document.querySelectorAll('[data-tone]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(t-b.dataset.tone)<.05));if($('spot'))$('spot').textContent=spot()};
 const P={
  setups(){const m=s=>fil==='all'||(fil==='head'?s.c==='head':fil==='full'?s.c==='full':fil==='out'?s.s.env==='out':fil==='nat'?s.natural:1);
   return seg('fil','',{all:'All',head:'Headshot',full:'Full body',out:'Outdoors',nat:'Natural light only'},()=>fil,v=>fil=v,['none'])+`<div class="cards" id="cards">${SETUPS.filter(m).map(s=>`<button data-s="${s.id}" aria-pressed="${S.setup===s.id}"><img src="thumbs/${s.id}.jpg" alt="" loading="lazy"><span>${s.n}</span></button>`).join('')}</div>
@@ -163,16 +167,22 @@ const P={
   ${pick('nd','ND filter',{0:'None',3:'3 stops',6:'6 stops'},()=>S.nd,v=>S.nd=+v,['light'])}</div>
   <div class="grid">${chk('auto','Auto ISO keeps the brightness steady',()=>S.auto,v=>{if(!v&&D)S.iso=ISOS.reduce((a,b)=>Math.abs(Math.log(b/D.iso))<Math.abs(Math.log(a/D.iso))?b:a);S.auto=v},['light'],1)}${chk('keep','Move the camera to keep the framing when the lens changes',()=>S.keep,v=>S.keep=v,['light'])}${chk('hss','High-speed sync',()=>S.hss,v=>S.hss=v,['light'])}${chk('zeb','Stripes on blown highlights',()=>S.zeb,v=>S.zeb=v,['light'])}</div>`},
  subject(){const ps=k=>`<div class="poses" data-k="${k}">${Object.entries(POSES).filter(([,p])=>p.for===k||p.for==='both').map(([id,p])=>`<button data-p="${id}" aria-pressed="${S.pose===id}">${p.n}</button>`).join('')}</div>`;
-  return`${pick('person','Person',PEOPLE,()=>S.person,v=>{S.person=v;person()},['light'])}<div><div class="lab">Headshot poses</div>${ps('head')}</div><div><div class="lab">Full body poses</div>${ps('full')}</div><p class="note">${POSES[S.pose].tip}</p>
+  return`<div><div class="lab" id="whol">Person</div><div class="cards who" role="group" aria-labelledby="whol">${Object.entries(PEOPLE).map(([id,p])=>`<button data-who="${id}" aria-pressed="${S.person===id}"><img src="thumbs/p-${id}.jpg" alt="" loading="lazy"><span>${p.n}</span></button>`).join('')}</div></div>
+  <div><div class="lab" id="tonel">Skin tone, for any person</div><div class="tones" role="group" aria-labelledby="tonel">${MONK.map((h,i)=>`<button data-tone="${i+1}" style="--t:${h}" aria-label="Skin tone ${i+1} of 10" aria-pressed="${Math.abs(toneOf(S)-i-1)<.05}"></button>`).join('')}</div></div>
+  <div class="grid">${rng_('tone','Fine-tune',1,10,.1,()=>toneOf(S),v=>{S.tone=v;S.own=true},v=>(+v).toFixed(1),['light'])}${rng_('under','Undertone',-1,1,.1,()=>S.under,v=>{S.under=v;S.own=true},v=>Math.abs(v)<.05?'Neutral':(v<0?'Rosy ':'Golden ')+Math.round(Math.abs(v)*100)+'%',['light'])}</div>
+  <p class="note" id="spot">${spot()}</p>
+  ${chk('own','Keep this person and skin tone when I pick another setup',()=>S.own,v=>S.own=v,['light'])}<div><div class="lab">Headshot poses</div>${ps('head')}</div><div><div class="lab">Full body poses</div>${ps('full')}</div><p class="note">${POSES[S.pose].tip}</p>
   <div class="grid">${rng_('turn','Body turn',-180,180,1,()=>S.turn,v=>S.turn=v,v=>lr(v,'to camera right','to camera left'),['pose'])}${rng_('face','Face turn',-90,90,1,()=>S.face,v=>S.face=v,v=>v?lr(v,'right','left'):'To the camera',['pose'])}${rng_('tilt','Head tilt',-20,20,1,()=>S.tilt,v=>S.tilt=v,v=>lr(v,'right','left'),['pose'])}${rng_('chin','Chin',-20,20,1,()=>S.chin,v=>S.chin=v,v=>v?Math.abs(v)+'° '+(v>0?'down':'up'):'Level',['pose'])}${chk('look','Eyes on the camera',()=>S.look,v=>S.look=v,['pose'])}</div>`}
 };
 function render(){C={};$('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" id="t-${k}" data-t="${k}" aria-selected="${tab===k}">${n}</button>`).join('');$('panel').setAttribute('aria-labelledby','t-'+tab);$('panel').innerHTML=(P[tab]||P.setups)();}
 function sync(){for(const id in C){const c=C[id],e=$(id);if(c.t==='r'&&e){const v=c.get();if(document.activeElement!==e||+e.value!==+v)e.value=v;$(id+'-v').textContent=c.fmt(v)}}}
 {let live=null;const pn=$('panel');
- pn.addEventListener('input',e=>{const c=C[e.target.id];if(!c||c.t!=='r')return;if(live!==e.target.id){live=e.target.id;snap()}delete S.setup;c.set(+e.target.value);$(e.target.id+'-v').textContent=c.fmt(+e.target.value);touch(...(c.k&&c.k.length?c.k:['light']));if(e.target.id==='focal')sync()});
+ pn.addEventListener('input',e=>{const c=C[e.target.id];if(!c||c.t!=='r')return;if(live!==e.target.id){live=e.target.id;snap()}const skin=e.target.id==='tone'||e.target.id==='under';if(!skin)delete S.setup;c.set(+e.target.value);$(e.target.id+'-v').textContent=c.fmt(+e.target.value);touch(...(c.k&&c.k.length?c.k:['light']));if(e.target.id==='focal')sync();if(skin){swatches();$('own').checked=S.own}});
  pn.addEventListener('change',e=>{const c=C[e.target.id];if(!c)return;live=null;if(c.t==='r'){store();return}snap();c.set(c.t==='c'?e.target.checked:e.target.value);if(c.re||c.t==='s'){const id=e.target.id;render();$(id)?.focus({preventScroll:true})}after(c.k||[])});
  pn.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.s){const s=SETUPS.find(x=>x.id===d.s);snap();const st=setupState(s);apply(st);$('panel').querySelector(`[data-s="${d.s}"]`)?.focus({preventScroll:true});return}
+  if(d.s){const s=SETUPS.find(x=>x.id===d.s);snap();const st=setupState(s);if(S.own)for(const k of['person','tone','under','own'])st[k]=S[k];apply(st);$('panel').querySelector(`[data-s="${d.s}"]`)?.focus({preventScroll:true});return}
+  if(d.who){if(d.who===S.person)return;snap();S.person=d.who;S.own=true;person();render();$('panel').querySelector(`[data-who="${d.who}"]`)?.focus({preventScroll:true});after(['light']);return}
+  if(d.tone){snap();S.tone=+d.tone;S.own=true;sync();swatches();$('own').checked=true;after(['light']);return}
   if(d.p){snap();const p=POSES[d.p];S.pose=d.p;S.turn=p.turn;if(p.for==='full'&&S.frame==='head'){S.frame='full';S.camD=+fitDist(S).toFixed(2);S.camH=null}if(p.for==='head'&&S.frame==='full'){S.frame='head';S.camD=+fitDist(S).toFixed(2);S.camH=null}render();$('panel').querySelector(`[data-p="${d.p}"]`)?.focus({preventScroll:true});after([]);return}
   if(d.m!=null){snap();const s=saved[+d.m];if(ok(s.S))apply(merge(s.S));return}
   if(d.x!=null){saved.splice(+d.x,1);keepSaved();render();return}
@@ -198,7 +208,7 @@ function ui(){const c=D.cam,k=D.key,on=D.ls.map((l,i)=>l?i:-1).filter(i=>i>=0);
   if(S.auto&&D.iso>=12800&&D.meter<S.ev-.4)say('There is not enough light here, even at ISO 12800. Add a light, open the aperture or slow the shutter.');
   const dof=D.farD-D.near;if(S.frame==='head'&&dof<.035)say(`Only ${cm(dof)} is in focus. If the face is turned, one eye will be soft, so focus on the near one.`);
   $('facts').innerHTML=`<div><b>${k?k.name:'Even light'}</b>${k&&k.bs?k.bs+' lighting':'lighting pattern'}</div><div><b>${ratioN(D.ratio)}</b>bright cheek to dark cheek, ${Math.log2(D.ratio).toFixed(1)} stops</div><div><b>${cm(dof)}</b>in focus, front to back</div><div><b>${Math.round(D.disc*100)}%</b>of frame height, blur disc of a light at the background</div><p>${k?WHY[k.name]:'No single light leads, so the face has soft, even light with little direction.'} ${out.join(' ')}</p>`}
-$('copy').onclick=async()=>{const s=SETUPS.find(x=>x.id===S.setup),b=$('copy');const t=[`Portrait lighting setup${s?': '+s.n:''}`,`Place: ${S.env==='out'?'outdoors':'indoors'}, ${natName().toLowerCase()}. Background ${S.bg.toFixed(1)} m behind the subject.`,`Camera: ${$('exif').textContent}, white balance ${S.wb} K, ${S.camD.toFixed(1)} m from the subject, ${D.cam.eye[1].toFixed(1)} m high${S.hss?', high-speed sync':''}${S.nd?`, ${S.nd}-stop ND`:''}.`,...S.lights.map((l,i)=>l.on?`Light ${IDN[i]}: ${lightName(i)}${l.kind==='refl'?'':', '+MOD[l.mod].n+(l.grid?' with grid':'')+', '+(l.kind==='flash'?powN(l.pow)+' power':l.pct.toFixed(1)+'% at '+l.k+' K')+(l.gel!=='none'?', '+GEL[l.gel].n:'')}. ${l.az===0?'In line with the camera':Math.abs(l.az)+'° to camera '+(l.az>0?'right':'left')}, ${l.d.toFixed(1)} m away, ${l.h.toFixed(1)} m high.`:'').filter(Boolean),`Pose: ${POSES[S.pose].n}. ${POSES[S.pose].tip}`,`Pattern: ${D.key?D.key.name+(D.key.bs?', '+D.key.bs:''):'even light'}, ratio ${ratioN(D.ratio)}.`].join('\n');
+$('copy').onclick=async()=>{const s=SETUPS.find(x=>x.id===S.setup),b=$('copy');const t=[`Portrait lighting setup${s?': '+s.n:''}`,`Place: ${S.env==='out'?'outdoors':'indoors'}, ${natName().toLowerCase()}. Background ${S.bg.toFixed(1)} m behind the subject.`,`Camera: ${$('exif').textContent}, white balance ${S.wb} K, ${S.camD.toFixed(1)} m from the subject, ${D.cam.eye[1].toFixed(1)} m high${S.hss?', high-speed sync':''}${S.nd?`, ${S.nd}-stop ND`:''}.`,...S.lights.map((l,i)=>l.on?`Light ${IDN[i]}: ${lightName(i)}${l.kind==='refl'?'':', '+MOD[l.mod].n+(l.grid?' with grid':'')+', '+(l.kind==='flash'?powN(l.pow)+' power':l.pct.toFixed(1)+'% at '+l.k+' K')+(l.gel!=='none'?', '+GEL[l.gel].n:'')}. ${l.az===0?'In line with the camera':Math.abs(l.az)+'° to camera '+(l.az>0?'right':'left')}, ${l.d.toFixed(1)} m away, ${l.h.toFixed(1)} m high.`:'').filter(Boolean),`Subject: ${PEOPLE[S.person].n.toLowerCase()}, skin tone ${toneOf(S).toFixed(1)} of 10 on the Monk scale.`,`Pose: ${POSES[S.pose].n}. ${POSES[S.pose].tip}`,`Pattern: ${D.key?D.key.name+(D.key.bs?', '+D.key.bs:''):'even light'}, ratio ${ratioN(D.ratio)}.`].join('\n');
   try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copying was blocked'}setTimeout(()=>b.textContent='Copy setup notes',1800)};
 
 /* ---------- start ---------- */
